@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+  <div>
+    <div class="page-title">Appointments</div>
+    <div class="page-sub">{{ rows|length }} {{ status|lower if status != 'All' else '' }} appointments</div>
+  </div>
+  <div class="btn-group">
+    {% for s in ['Booked', 'Completed', 'No-show', 'Cancelled', 'All'] %}
+      <a class="btn btn-sm {{ 'btn-primary' if s == status else 'btn-outline-primary' }}"
+         href="{{ url_for('appointments', status=s) }}">{{ s }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th class="ps-3">#</th><th>Date</th><th>Time</th><th>Citizen</th><th>Vaccine</th><th>Dose</th><th>Centre</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for a in rows %}
+        <tr>
+          <td class="ps-3">{{ a.appt_id }}</td><td>{{ a.slot_date|d }}</td><td>{{ a.slot_time|t }}</td>
+          <td><a href="{{ url_for('citizen_detail', citizen_id=a.citizen_id) }}">{{ a.full_name }}</a></td>
+          <td>{{ a.vaccine_name }}</td><td>{{ a.dose_number }}</td><td>{{ a.centre_name }}</td>
+          <td><span class="badge badge-status status-{{ a.status }}">{{ a.status }}</span></td>
+          <td class="text-nowrap">
+            {% if a.status == 'Booked' %}
+              <a class="btn btn-sm btn-success" href="{{ url_for('record_dose', appt_id=a.appt_id) }}">Record dose</a>
+              <form method="post" action="{{ url_for('appointment_status', appt_id=a.appt_id) }}" class="d-inline">
+                <button class="btn btn-sm btn-outline-secondary" name="status" value="No-show">No-show</button>
+                <button class="btn btn-sm btn-outline-danger" name="status" value="Cancelled"
+                        onclick="return confirm('Cancel appointment #{{ a.appt_id }}?')">Cancel</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="ps-3 text-secondary">No appointments.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

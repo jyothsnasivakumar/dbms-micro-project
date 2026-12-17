@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-title">Dashboard</div>
+<div class="page-sub">Live summary of all vaccination drives &middot; {{ today|d }}</div>
+
+<div class="row g-3 mb-3">
+  {% set tiles = [
+      ('Registered citizens', kpi.registered, 'in the system'),
+      ('Doses given', kpi.doses, 'across all vaccines'),
+      ('Coverage', kpi.coverage ~ ' %', kpi.vaccinated ~ ' citizens with 1+ dose'),
+      ('Fully vaccinated', kpi.fully, 'completed a full course'),
+      ('Upcoming appointments', kpi.upcoming, 'booked from today'),
+      ('Active drives', kpi.active_drives, 'running today'),
+  ] %}
+  {% for label, value, note in tiles %}
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card kpi h-100">
+      <div class="label">{{ label }}</div>
+      <div class="value">{{ value }}</div>
+      <div class="note">{{ note }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header">Doses given per week</div>
+      <div class="card-body"><div class="chart-box"><canvas id="weeklyChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header">Doses by vaccine</div>
+      <div class="card-body"><div class="chart-box"><canvas id="vaccineChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header">Coverage by city <span class="text-secondary fw-normal">(% of registered citizens with 1+ dose)</span></div>
+      <div class="card-body"><div class="chart-box"><canvas id="cityChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header">Doses by age group and vaccine</div>
+      <div class="card-body"><div class="chart-box"><canvas id="ageChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-exclamation-circle text-danger"></i>
+        Overdue for next dose <span class="badge text-bg-light">{{ overdue|length }}</span></div>
+      <div class="table-scroll">
+        <table class="table table-sm table-hover align-middle">
+          <thead><tr><th class="ps-3">Citizen</th><th>Vaccine</th><th>Doses</th><th>Was due</th><th>Days overdue</th><th></th></tr></thead>
+          <tbody>
+          {% for r in overdue %}
+            <tr>
+              <td class="ps-3"><a href="{{ url_for('citizen_detail', citizen_id=r.citizen_id) }}">{{ r.full_name }}</a></td>
+              <td>{{ r.vaccine_name }}</td><td>{{ r.doses_taken }}</td><td>{{ r.next_due_on|d }}</td>
+              <td>{{ r.days_overdue }}</td>
+              <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('book', citizen_id=r.citizen_id) }}">Book</a></td>
+            </tr>
+          {% else %}<tr><td colspan="6" class="ps-3 text-secondary">Nobody is overdue.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-box-seam text-warning"></i>
+        Stock alerts <span class="badge text-bg-light">{{ stock_alerts|length }}</span></div>
+      <div class="table-scroll">
+        <table class="table table-sm align-middle">
+          <thead><tr><th class="ps-3">Centre</th><th>Vaccine</th><th>Left</th><th>Expires</th></tr></thead>
+          <tbody>
+          {% for s in stock_alerts %}
+            <tr>
+              <td class="ps-3">{{ s.centre_name }}</td><td>{{ s.vaccine_name }}</td>
+              <td>{{ s.quantity }}{% if s.quantity < 10 %} <span class="badge text-bg-warning">Low</span>{% endif %}</td>
+              <td>{{ s.expiry_date|d }}</td>
+            </tr>
+          {% else %}<tr><td colspan="4" class="ps-3 text-secondary">No alerts.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const data = {{ charts|safe }};
+const css = getComputedStyle(document.documentElement);
+const v = name => css.getPropertyValue(name).trim();
+const SERIES = [v('--series-1'), v('--series-2'), v('--series-3'), v('--series-4'), v('--series-5')];
+
+Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+Chart.defaults.color = v('--ink-2');
+Chart.defaults.borderColor = v('--line');
+Chart.defaults.maintainAspectRatio = false;
+Chart.defaults.plugins.tooltip.backgroundColor = '#191919';
+Chart.defaults.plugins.tooltip.padding = 10;
+
+const barStyle = {borderRadius: 4, borderSkipped: 'start', maxBarThickness: 28};
+const noGridX = {grid: {display: false}};
+
+// Weekly trend - one series, line with crosshair-style tooltip
+new Chart(document.getElementById('weeklyChart'), {
+  type: 'line',
+  data: {labels: data.weekly.labels,
+         datasets: [{label: 'Doses', data: data.weekly.data, borderColor: SERIES[0], borderWidth: 2,
+                     pointRadius: 0, pointHoverRadius: 5, pointBackgroundColor: SERIES[0],
+                     fill: false, tension: 0.25}]},
+  options: {interaction: {mode: 'index', intersect: false},
+            plugins: {legend: {display: false},
+                      tooltip: {callbacks: {title: i => 'Week of ' + i[0].label}}},
+            scales: {x: {...noGridX, ticks: {maxTicksLimit: 8}}, y: {beginAtZero: true}}}
+});
+
+// Doses by vaccine - one measure, so one colour
+new Chart(document.getElementById('vaccineChart'), {
+  type: 'bar',
+  data: {labels: data.vaccine.labels,
+         datasets: [{label: 'Doses', data: data.vaccine.data, backgroundColor: SERIES[0], ...barStyle}]},
+  options: {indexAxis: 'y', plugins: {legend: {display: false}},
+            scales: {x: {beginAtZero: true}, y: {grid: {display: false}}}}
+});
+
+// Coverage by city
+new Chart(document.getElementById('cityChart'), {
+  type: 'bar',
+  data: {labels: data.city.labels,
+         datasets: [{label: 'Coverage %', data: data.city.data, backgroundColor: SERIES[0], ...barStyle}]},
+  options: {plugins: {legend: {display: false},
+                      tooltip: {callbacks: {label: c => ' ' + c.parsed.y + ' % covered'}}},
+            scales: {x: noGridX, y: {beginAtZero: true, max: 100, ticks: {callback: t => t + '%'}}}}
+});
+
+// Age group x vaccine - stacked, fixed colour per vaccine, 2px surface gap between segments
+new Chart(document.getElementById('ageChart'), {
+  type: 'bar',
+  data: {labels: data.age.labels,
+         datasets: data.age.series.map((s, i) => ({label: s.name, data: s.data,
+                     backgroundColor: SERIES[i], borderColor: '#ffffff', borderWidth: 2,
+                     borderRadius: 4, borderSkipped: false, maxBarThickness: 48}))},
+  options: {interaction: {mode: 'index', intersect: false},
+            plugins: {legend: {position: 'bottom', labels: {boxWidth: 12, boxHeight: 12}}},
+            scales: {x: {stacked: true, grid: {display: false}}, y: {stacked: true, beginAtZero: true}}}
+});
+</script>
+{% endblock %}

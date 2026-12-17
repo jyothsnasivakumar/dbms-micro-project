@@ -1,0 +1,55 @@
+:root {
+  --surface: #ffffff;
+  --page: #f5f6f8;
+  --ink: #191919;
+  --ink-2: #666666;
+  --line: #e4e6ea;
+  --brand: #1b64be;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+}
+
+body { background: var(--page); color: var(--ink); font-size: 0.95rem; }
+
+.app-nav { background: var(--brand); }
+.app-nav .navbar-brand, .app-nav .nav-link { color: #fff; }
+.app-nav .nav-link { opacity: .8; }
+.app-nav .nav-link.active, .app-nav .nav-link:hover { opacity: 1; color: #fff; font-weight: 600; }
+.app-nav .navbar-toggler { border-color: rgba(255,255,255,.5); }
+.app-nav .navbar-toggler-icon { filter: invert(1); }
+
+.page-title { font-size: 1.4rem; font-weight: 600; margin-bottom: .25rem; }
+.page-sub { color: var(--ink-2); margin-bottom: 1.25rem; }
+
+.card { border: 1px solid var(--line); border-radius: 10px; box-shadow: none; }
+.card-header { background: var(--surface); border-bottom: 1px solid var(--line); font-weight: 600; }
+
+.kpi { padding: 1rem 1.1rem; }
+.kpi .label { color: var(--ink-2); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+.kpi .value { font-size: 1.75rem; font-weight: 600; line-height: 1.2; }
+.kpi .note { color: var(--ink-2); font-size: .8rem; }
+
+.chart-box { position: relative; height: 260px; }
+
+.table { margin-bottom: 0; }
+.table th { color: var(--ink-2); font-weight: 600; font-size: .8rem; text-transform: uppercase;
+            letter-spacing: .03em; white-space: nowrap; }
+.table-scroll { max-height: 340px; overflow-y: auto; }
+
+.badge-status { font-weight: 500; }
+.status-Booked    { background: #cce3fd; color: #0e3d7e; }
+.status-Completed { background: #d3f2d8; color: #0a5c17; }
+.status-No-show   { background: #fde2d5; color: #8a3410; }
+.status-Cancelled { background: #ececec; color: #444; }
+
+pre.sql { background: #f8f9fb; border: 1px solid var(--line); border-radius: 8px; padding: 1rem;
+          font-size: .82rem; white-space: pre-wrap; }
+
+.report-nav .list-group-item { font-size: .88rem; }
+.report-nav .list-group-item.active { background: var(--brand); border-color: var(--brand); }
+
+.slot-option { cursor: pointer; }
+.slot-option:has(input:checked) { background: #e9f2fd; }

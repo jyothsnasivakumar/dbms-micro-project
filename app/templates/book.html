@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-title">Book a vaccination slot</div>
+<div class="page-sub">Choose the citizen and vaccine to see eligibility and the open slots.</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label">Citizen</label>
+        <select class="form-select" name="citizen_id" required>
+          <option value="">Select a citizen...</option>
+          {% for p in people %}
+            <option value="{{ p.citizen_id }}" {{ 'selected' if p.citizen_id == citizen_id }}>
+              {{ p.full_name }} (#{{ p.citizen_id }}, {{ p.age }} yrs, {{ p.city }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Vaccine</label>
+        <select class="form-select" name="vaccine_id" required>
+          <option value="">Select a vaccine...</option>
+          {% for v in vaccines %}
+            <option value="{{ v.vaccine_id }}" {{ 'selected' if v.vaccine_id == vaccine_id }}>
+              {{ v.vaccine_name }} ({{ v.doses_required }} dose{{ 's' if v.doses_required > 1 }}, {{ v.min_age }}+ yrs)</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <button class="btn btn-outline-primary w-100">Check eligibility &amp; slots</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if eligibility %}
+  {% set blocked = eligibility.status.startswith('Not eligible') or eligibility.status.startswith('Fully') %}
+  <div class="alert {{ 'alert-secondary' if blocked else 'alert-info' }}">
+    <strong>{{ citizen.full_name }}:</strong> {{ eligibility.status }}
+    ({{ eligibility.doses_taken }} of {{ eligibility.doses_required }} doses taken)
+  </div>
+
+  {% if not blocked %}
+  <form method="post" class="card">
+    <input type="hidden" name="citizen_id" value="{{ citizen_id }}">
+    <input type="hidden" name="vaccine_id" value="{{ vaccine_id }}">
+    <div class="card-header">Open slots <span class="text-secondary fw-normal">({{ citizen.city }} centres listed first)</span></div>
+    <div class="table-scroll" style="max-height: 420px">
+      <table class="table table-hover align-middle">
+        <thead><tr><th class="ps-3"></th><th>Date</th><th>Time</th><th>Centre</th><th>City</th><th>Drive</th><th>Seats left</th></tr></thead>
+        <tbody>
+        {% for s in slots %}
+          {% set early = eligibility.next_due_on and s.slot_date < eligibility.next_due_on %}
+          <tr class="slot-option {{ 'text-secondary' if early }}">
+            <td class="ps-3"><input class="form-check-input" type="radio" name="slot" required
+                 value="{{ slot_key(s.centre_id, s.slot_date, s.slot_time) }}" {{ 'disabled' if early }}></td>
+            <td>{{ s.slot_date|d }}</td><td>{{ s.slot_time|t }}</td>
+            <td>{{ s.centre_name }} <span class="small text-secondary">({{ s.centre_type }})</span></td>
+            <td>{{ s.city }}</td><td class="small">{{ s.drive_name or '-' }}</td>
+            <td>{{ s.seats_left }} / {{ s.capacity }}{% if early %} <span class="small">(before due date)</span>{% endif %}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="ps-3 text-secondary">No open slots for this vaccine. Create one on the Slots page.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if slots %}<div class="card-body border-top"><button class="btn btn-primary">Book appointment</button></div>{% endif %}
+  </form>
+  {% endif %}
+{% endif %}
+{% endblock %}

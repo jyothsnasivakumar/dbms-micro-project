@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-title">Register a citizen</div>
+<div class="page-sub">Phone is a multivalued attribute, so up to two numbers are saved in Citizen_Phone.</div>
+
+<div class="card" style="max-width: 760px">
+  <div class="card-body">
+    <form method="post" class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">First name *</label>
+        <input class="form-control" name="first_name" required maxlength="40" value="{{ form.first_name }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Last name</label>
+        <input class="form-control" name="last_name" maxlength="40" value="{{ form.last_name }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Aadhaar number *</label>
+        <input class="form-control" name="aadhaar_no" required pattern="[0-9]{12}" maxlength="12"
+               title="12 digits" value="{{ form.aadhaar_no }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Date of birth *</label>
+        <input class="form-control" type="date" name="dob" required max="{{ today }}" value="{{ form.dob }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Gender *</label>
+        <select class="form-select" name="gender" required>
+          {% for g, label in [('F', 'Female'), ('M', 'Male'), ('O', 'Other')] %}
+            <option value="{{ g }}" {{ 'selected' if form.gender == g }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12">
+        <label class="form-label">Street address</label>
+        <input class="form-control" name="street" maxlength="100" value="{{ form.street }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">City *</label>
+        <input class="form-control" name="city" required maxlength="40" list="cities" value="{{ form.city }}">
+        <datalist id="cities"><option>Bengaluru</option><option>Mysuru</option><option>Tumakuru</option></datalist>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Pincode *</label>
+        <input class="form-control" name="pincode" required pattern="[0-9]{6}" maxlength="6" value="{{ form.pincode }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Phone 1 *</label>
+        <input class="form-control" name="phone1" required pattern="[6-9][0-9]{9}" maxlength="10"
+               title="10-digit mobile number" value="{{ form.phone1 }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Phone 2</label>
+        <input class="form-control" name="phone2" pattern="[6-9][0-9]{9}" maxlength="10" value="{{ form.phone2 }}">
+      </div>
+      <div class="col-12">
+        <button class="btn btn-primary">Register citizen</button>
+        <a class="btn btn-link" href="{{ url_for('citizens') }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

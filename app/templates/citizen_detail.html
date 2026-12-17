@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+  <div>
+    <div class="page-title">{{ c.full_name }}</div>
+    <div class="page-sub">Citizen #{{ c.citizen_id }} &middot; {{ c.age }} years ({{ c.age_group }}) &middot; {{ c.city }}</div>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('book', citizen_id=c.citizen_id) }}"><i class="bi bi-calendar-plus"></i> Book a slot</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card mb-3">
+      <div class="card-header">Details</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-5">Aadhaar</dt><dd class="col-7">XXXX XXXX {{ c.aadhaar_no[-4:] }}</dd>
+          <dt class="col-5">Date of birth</dt><dd class="col-7">{{ c.dob|d }}</dd>
+          <dt class="col-5">Gender</dt><dd class="col-7">{{ {'M': 'Male', 'F': 'Female', 'O': 'Other'}[c.gender] }}</dd>
+          <dt class="col-5">Address</dt><dd class="col-7">{{ c.street or '' }}, {{ c.city }} - {{ c.pincode }}</dd>
+          <dt class="col-5">Phone</dt><dd class="col-7">{% for p in phones %}{{ p.phone_no }}<br>{% else %}-{% endfor %}</dd>
+          <dt class="col-5">Registered</dt><dd class="col-7">{{ c.registered_on|d }}</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">Eligibility <span class="text-secondary fw-normal">(stored procedure check_eligibility)</span></div>
+      <ul class="list-group list-group-flush">
+        {% for e in eligibility %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>{{ e.vaccine_name }} <span class="text-secondary small">({{ e.doses_taken }}/{{ e.doses_required }})</span></span>
+            <span class="small {{ 'text-success' if e.status.startswith('Fully') or e.status.startswith('Eligible') else 'text-secondary' }}">
+              {% if e.status.startswith('Fully') %}<i class="bi bi-check-circle-fill"></i>{% endif %} {{ e.status }}
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header">Doses received</div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th class="ps-3">Vaccine</th><th>Dose</th><th>Date</th><th>Centre</th><th>Given by</th><th>Side effects</th></tr></thead>
+          <tbody>
+          {% for d in doses %}
+            <tr>
+              <td class="ps-3">{{ d.vaccine_name }}</td><td>{{ d.dose_number }}</td><td>{{ d.date_given|d }}</td>
+              <td>{{ d.centre_name }}<div class="small text-secondary">Batch {{ d.batch_no }}</div></td>
+              <td>{{ d.worker_name }}</td>
+              <td>{% if d.adverse %}<span class="small">{{ d.adverse }}</span>
+                  {% else %}<a class="small" href="{{ url_for('adverse_event', record_id=d.record_id) }}">Report</a>{% endif %}</td>
+            </tr>
+          {% else %}<tr><td colspan="6" class="ps-3 text-secondary">No doses yet.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Appointments</div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th class="ps-3">#</th><th>Date</th><th>Vaccine</th><th>Dose</th><th>Centre</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+          {% for a in appointments %}
+            <tr>
+              <td class="ps-3">{{ a.appt_id }}</td><td>{{ a.slot_date|d }} {{ a.slot_time|t }}</td>
+              <td>{{ a.vaccine_name }}</td><td>{{ a.dose_number }}</td><td>{{ a.centre_name }}</td>
+              <td><span class="badge badge-status status-{{ a.status }}">{{ a.status }}</span></td>
+              <td>{% if a.status == 'Booked' %}
+                    <a class="btn btn-sm btn-success" href="{{ url_for('record_dose', appt_id=a.appt_id) }}">Record dose</a>
+                  {% endif %}</td>
+            </tr>
+          {% else %}<tr><td colspan="7" class="ps-3 text-secondary">No appointments.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

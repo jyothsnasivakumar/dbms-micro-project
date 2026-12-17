@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-title">Record a dose</div>
+<div class="page-sub">Appointment #{{ a.appt_id }} &middot; {{ a.full_name }} &middot; {{ a.vaccine_name }} dose {{ a.dose_number }}
+  &middot; {{ a.centre_name }}, {{ a.slot_date|d }} {{ a.slot_time|t }}</div>
+
+<div class="card" style="max-width: 640px">
+  <div class="card-body">
+    <form method="post" class="row g-3">
+      <div class="col-12">
+        <label class="form-label">Stock batch</label>
+        <select class="form-select" name="batch_no" required>
+          {% for b in batches %}
+            <option value="{{ b.batch_no }}">{{ b.batch_no }} - {{ b.quantity }} left, expires {{ b.expiry_date|d }}</option>
+          {% else %}
+            <option value="" disabled selected>No usable stock at this centre</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-7">
+        <label class="form-label">Given by</label>
+        <select class="form-select" name="worker_id" required>
+          {% for w in workers %}<option value="{{ w.worker_id }}">{{ w.worker_name }} ({{ w.role }})</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label">Date given</label>
+        <input class="form-control" type="date" name="date_given" required max="{{ today }}" value="{{ today }}">
+      </div>
+      <div class="col-12 small text-secondary">
+        On save, trigger <code>trg_dose_before_insert</code> checks the dose gap, stock and expiry;
+        <code>trg_dose_after_insert</code> reduces stock by 1 and marks the appointment Completed.
+      </div>
+      <div class="col-12">
+        <button class="btn btn-success" {{ 'disabled' if not batches }}>Save dose</button>
+        <a class="btn btn-link" href="{{ url_for('appointments') }}">Back</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

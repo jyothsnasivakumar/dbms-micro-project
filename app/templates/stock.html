@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-title">Vaccine stock</div>
+<div class="page-sub">Quantities fall automatically when a dose is recorded (trigger <code>trg_dose_after_insert</code>).</div>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th class="ps-3">Centre</th><th>Vaccine</th><th>Batch</th><th>Doses left</th><th>Received</th><th>Expires</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for s in rows %}
+            <tr>
+              <td class="ps-3">{{ s.centre_name }}</td><td>{{ s.vaccine_name }}</td><td>{{ s.batch_no }}</td>
+              <td>{{ s.quantity }}</td><td>{{ s.received_on|d }}</td><td>{{ s.expiry_date|d }}</td>
+              <td>
+                {% if s.days_left < 0 %}<span class="badge text-bg-danger"><i class="bi bi-x-circle"></i> Expired</span>
+                {% elif s.quantity == 0 %}<span class="badge text-bg-secondary"><i class="bi bi-dash-circle"></i> Exhausted</span>
+                {% elif s.days_left <= 60 %}<span class="badge text-bg-warning"><i class="bi bi-hourglass-split"></i> Expires in {{ s.days_left }} d</span>
+                {% elif s.quantity < 10 %}<span class="badge text-bg-warning"><i class="bi bi-exclamation-triangle"></i> Low</span>
+                {% else %}<span class="badge text-bg-success"><i class="bi bi-check-circle"></i> OK</span>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card">
+      <div class="card-header">Receive a new batch</div>
+      <div class="card-body">
+        <form method="post" class="row g-2">
+          <div class="col-12"><label class="form-label">Centre</label>
+            <select class="form-select" name="centre_id">{% for c in centres %}<option value="{{ c.centre_id }}">{{ c.centre_name }}</option>{% endfor %}</select></div>
+          <div class="col-12"><label class="form-label">Vaccine</label>
+            <select class="form-select" name="vaccine_id">{% for v in vaccines %}<option value="{{ v.vaccine_id }}">{{ v.vaccine_name }}</option>{% endfor %}</select></div>
+          <div class="col-7"><label class="form-label">Batch number</label>
+            <input class="form-control" name="batch_no" required maxlength="20"></div>
+          <div class="col-5"><label class="form-label">Doses</label>
+            <input class="form-control" type="number" name="quantity" min="1" required></div>
+          <div class="col-6"><label class="form-label">Received on</label>
+            <input class="form-control" type="date" name="received_on" value="{{ today }}" required></div>
+          <div class="col-6"><label class="form-label">Expiry date</label>
+            <input class="form-control" type="date" name="expiry_date" required></div>
+          <div class="col-12 mt-3"><button class="btn btn-primary w-100">Add batch</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

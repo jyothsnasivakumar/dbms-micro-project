@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-title">Reports &amp; analysis</div>
+<div class="page-sub">Each report runs a live SQL query against the database.</div>
+
+<div class="row g-3">
+  <div class="col-lg-3">
+    <div class="list-group report-nav">
+      {% for r in reports %}
+        <a class="list-group-item list-group-item-action {{ 'active' if r.key == report.key }}"
+           href="{{ url_for('reports', key=r.key) }}">{{ loop.index }}. {{ r.title }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-9">
+    <div class="card mb-3">
+      <div class="card-header">{{ report.title }}</div>
+      <div class="card-body">
+        <div class="small text-secondary mb-2">Concepts: {{ report.concepts }}</div>
+        <pre class="sql mb-0">{{ report.sql }}</pre>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">Result <span class="badge text-bg-light">{{ rows|length }} row{{ 's' if rows|length != 1 }}</span></div>
+      <div class="table-responsive">
+        <table class="table table-sm table-striped align-middle">
+          <thead><tr>{% for c in cols %}<th class="{{ 'ps-3' if loop.first }}">{{ c }}</th>{% endfor %}</tr></thead>
+          <tbody>
+          {% for row in rows %}
+            <tr>{% for c in cols %}<td class="{{ 'ps-3' if loop.first }}">{{ row[c]|cell }}</td>{% endfor %}</tr>
+          {% else %}
+            <tr><td colspan="{{ cols|length }}" class="ps-3 text-secondary">No rows.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

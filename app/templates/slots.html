@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-title">Upcoming slots</div>
+<div class="page-sub">Slot is a weak entity: it is identified by its centre plus (date, time). Seats booked are kept up to date by triggers.</div>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="table-scroll" style="max-height: 600px">
+        <table class="table align-middle">
+          <thead><tr><th class="ps-3">Date</th><th>Time</th><th>Centre</th><th>Vaccine</th><th>Drive</th><th>Booked</th><th style="width: 140px">Fill</th></tr></thead>
+          <tbody>
+          {% for s in rows %}
+            {% set pct = (100 * s.booked_count / s.capacity)|round|int %}
+            <tr>
+              <td class="ps-3">{{ s.slot_date|d }}</td><td>{{ s.slot_time|t }}</td><td>{{ s.centre_name }}</td>
+              <td>{{ s.vaccine_name }}</td><td class="small">{{ s.drive_name or '-' }}</td>
+              <td>{{ s.booked_count }} / {{ s.capacity }}</td>
+              <td><div class="progress" role="progressbar" aria-label="{{ pct }}% full" style="height: 8px">
+                    <div class="progress-bar" style="width: {{ pct }}%"></div></div></td>
+            </tr>
+          {% else %}<tr><td colspan="7" class="ps-3 text-secondary">No upcoming slots.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card">
+      <div class="card-header">Open a new slot</div>
+      <div class="card-body">
+        <form method="post" class="row g-2">
+          <div class="col-12"><label class="form-label">Centre</label>
+            <select class="form-select" name="centre_id">{% for c in centres %}<option value="{{ c.centre_id }}">{{ c.centre_name }}</option>{% endfor %}</select></div>
+          <div class="col-12"><label class="form-label">Vaccine</label>
+            <select class="form-select" name="vaccine_id">{% for v in vaccines %}<option value="{{ v.vaccine_id }}">{{ v.vaccine_name }}</option>{% endfor %}</select></div>
+          <div class="col-12"><label class="form-label">Drive</label>
+            <select class="form-select" name="drive_id"><option value="">(none)</option>
+              {% for d in drives %}<option value="{{ d.drive_id }}">{{ d.drive_name }}</option>{% endfor %}</select></div>
+          <div class="col-6"><label class="form-label">Date</label>
+            <input class="form-control" type="date" name="slot_date" min="{{ today }}" required></div>
+          <div class="col-6"><label class="form-label">Time</label>
+            <input class="form-control" type="time" name="slot_time" required></div>
+          <div class="col-12"><label class="form-label">Capacity</label>
+            <input class="form-control" type="number" name="capacity" min="1" value="6" required></div>
+          <div class="col-12 mt-3"><button class="btn btn-primary w-100">Create slot</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
